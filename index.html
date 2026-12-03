@@ -240,6 +240,15 @@ button:disabled {opacity:.55;cursor:not-allowed}
       </div>
 
       <div class="status" id="status" aria-live="polite"></div>
+      <button class="secondary-action hidden" id="disabledAppealButton" type="button">Подать апелляцию</button>
+      <div id="disabledAppealForm" class="hidden">
+        <p>Аккаунт отключён администратором. Заполни форму, чтобы отправить обращение на пересмотр решения.</p>
+        <div class="field"><label for="appealEmail">Email аккаунта</label><input id="appealEmail" type="email" autocomplete="email" placeholder="name@example.com"></div>
+        <div class="field"><label for="appealUsername">Твой Chatly ID</label><input id="appealUsername" maxlength="20" placeholder="Например, Dima_2026"></div>
+        <div class="field"><label for="disabledAppealText">Причина обращения</label><input id="disabledAppealText" maxlength="1000" placeholder="Кратко опиши ситуацию"></div>
+        <button class="action" id="sendDisabledAppeal" type="button">Отправить апелляцию</button>
+        <div class="status" id="disabledAppealStatus" aria-live="polite"></div>
+      </div>
     </div>
 
     <div id="accountPanel" class="hidden account">
@@ -340,6 +349,8 @@ import {
 import {
   getFirestore,
   doc,
+  collection,
+  addDoc,
   runTransaction,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
@@ -481,6 +492,7 @@ function readableError(error) {
     "auth/invalid-email":"Проверь правильность Email.",
     "auth/weak-password":"Пароль должен содержать минимум 6 символов.",
     "auth/invalid-credential":"Неверный Email или пароль.",
+    "auth/user-disabled":"Аккаунт отключён администратором. Можно подать апелляцию.",
     "auth/too-many-requests":"Слишком много попыток. Попробуй позже.",
     "auth/network-request-failed":"Проверь подключение к Интернету.",
     "auth/popup-closed-by-user":"Окно Google было закрыто.",
@@ -617,6 +629,10 @@ $("authForm").addEventListener("submit", async event => {
   } catch (error) {
     console.error("Chatly ID error:", error);
     message(readableError(error), true);
+    if(error.code==="auth/user-disabled"){
+      $("disabledAppealButton").classList.remove("hidden");
+      $("disabledAppealForm").classList.add("hidden");
+    }
 
   } finally {
     authOperationInProgress = false;
@@ -630,6 +646,32 @@ $("authForm").addEventListener("submit", async event => {
     }
   }
 });
+
+$("disabledAppealButton").onclick=()=>{
+  $("disabledAppealForm").classList.remove("hidden");
+  $("appealEmail").value=$("email").value.trim();
+  $("appealUsername").focus();
+};
+$("sendDisabledAppeal").onclick=async()=>{
+  const email=$("appealEmail").value.trim();
+  const username=$("appealUsername").value.trim();
+  const textValue=$("disabledAppealText").value.trim();
+  const status=$("disabledAppealStatus");
+  const button=$("sendDisabledAppeal");
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){status.textContent="Введи корректный Email.";return;}
+  if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){status.textContent="Chatly ID должен содержать 3–20 латинских букв, цифр или _.";return;}
+  if(textValue.length<10){status.textContent="Напиши причину обращения (не менее 10 символов).";return;}
+  button.disabled=true;status.textContent="Отправляем апелляцию…";
+  try{
+    await addDoc(collection(db,"appeals"),{email,username,message:textValue,status:"pending",source:"chatly-id-disabled",createdAt:serverTimestamp()});
+    status.textContent="Апелляция отправлена. Администратор рассмотрит её.";
+    $("disabledAppealButton").disabled=true;
+  }catch(error){
+    console.error("Disabled account appeal:",error);
+    status.textContent=readableError(error);
+    button.disabled=false;
+  }
+};
 
 /* Вход через Google */
 $("googleLoginButton").onclick = async () => {
