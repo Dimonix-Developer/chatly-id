@@ -658,7 +658,7 @@ $("sendDisabledAppeal").onclick=async()=>{
   const textValue=$("disabledAppealText").value.trim();
   const status=$("disabledAppealStatus");
   const button=$("sendDisabledAppeal");
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){status.textContent="Введи корректный Email.";return;}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){status.textContent="Введи корректный Email.";return;}
   if(!/^[A-Za-z0-9_]{3,20}$/.test(username)){status.textContent="Chatly ID должен содержать 3–20 латинских букв, цифр или _.";return;}
   if(textValue.length<10){status.textContent="Напиши причину обращения (не менее 10 символов).";return;}
   button.disabled=true;status.textContent="Отправляем апелляцию…";
@@ -702,6 +702,10 @@ $("googleLoginButton").onclick = async () => {
   } catch (error) {
     console.error("Google login error:", error);
     message(readableError(error), true);
+    if(error.code==="auth/user-disabled"){
+      $("disabledAppealButton").classList.remove("hidden");
+      $("disabledAppealForm").classList.add("hidden");
+    }
 
   } finally {
     authOperationInProgress = false;
