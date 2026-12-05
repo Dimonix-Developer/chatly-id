@@ -369,7 +369,10 @@ const $ = id => document.getElementById(id);
 
 /* Безопасный возврат в основной Chatly */
 const MAIN_CHATLY_ORIGIN = "https://dimonix-developer.github.io";
-const MAIN_CHATLY_PATH = "/Chatly---call-your-friends-and-chat/";
+const ALLOWED_CHATLY_PATHS = [
+  "/Chatly---call-your-friends-and-chat/",
+  "/Chatly-Ai/"
+];
 
 function getSafeReturnUrl() {
   const raw = new URLSearchParams(location.search).get("returnUrl");
@@ -380,10 +383,10 @@ function getSafeReturnUrl() {
 
     if (url.origin !== MAIN_CHATLY_ORIGIN) return null;
 
-    if (
-      url.pathname !== MAIN_CHATLY_PATH &&
-      url.pathname !== MAIN_CHATLY_PATH + "index.html"
-    ) return null;
+    const allowed = ALLOWED_CHATLY_PATHS.some(path =>
+      url.pathname === path || url.pathname === path + "index.html"
+    );
+    if (!allowed) return null;
 
     return url.href;
   } catch {
@@ -448,6 +451,9 @@ function showAccount(user) {
   $("continueButton").classList.toggle(
     "hidden", !chatlyReturnUrl
   );
+  $("continueButton").textContent = chatlyReturnUrl?.includes("/Chatly-Ai/")
+    ? "Продолжить в Chatly AI"
+    : "Продолжить в Chatly";
 
   $("newAccountPassword").value = "";
   $("confirmAccountPassword").value = "";
